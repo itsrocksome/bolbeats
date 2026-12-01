@@ -21,6 +21,8 @@ stays on your Mac.
 
 **[Download BolBeats for Mac (Apple Silicon)](https://github.com/itsrocksome/bolbeats/releases/latest/download/BolBeats-mac-arm64.dmg)**
 
+**[Download BolBeats for Windows (64-bit, beta)](https://github.com/itsrocksome/bolbeats/releases/latest/download/BolBeats-win-x64.zip)**
+
 BolBeats needs a Mac with Apple Silicon (M1 or later). Not sure? Apple menu > About This Mac: it says "Chip" on Apple
 Silicon Macs.
 
@@ -28,7 +30,10 @@ Silicon Macs.
 Apple developer certificate, so the first time you open it macOS may say it can't check the app. Go to
 **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
 
-BolBeats plays the music files on your Mac (MP3, M4A, FLAC, WAV, OGG and more). Put your songs in `~/Music` (folders are
+**Windows.** Unzip `BolBeats-win-x64.zip` anywhere and run `BolBeats.exe` (Windows 10 or 11, 64-bit). The app isn't
+signed yet, so Windows may say "Windows protected your PC": click **More info**, then **Run anyway**. You only do this once.
+
+BolBeats plays the music files on your computer (MP3, M4A, FLAC, WAV, OGG and more). Put your songs in your Music folder (folders are
 fine) or pick any folder in **Your library**.
 
 ## What it does
@@ -114,7 +119,7 @@ on your Mac.
 
 **Is it free?** Yes, free and open source under the GPL-3.0 licence.
 
-**Windows or Linux?** There is a first Windows build (64-bit Windows 10 and 11). It is newer and less tested than the Mac
+**Windows or Linux?** Windows 10 and 11 (64-bit): see Download above. It is newer and less tested than the Mac
 version, so please report anything odd. Linux: build from source.
 
 ## Build from source
