@@ -21,7 +21,7 @@ stays on your Mac.
 
 **[Download BolBeats for Mac (Apple Silicon)](https://github.com/itsrocksome/bolbeats/releases/latest/download/BolBeats-mac-arm64.dmg)**
 
-**[Download BolBeats for Windows (64-bit, beta)](https://github.com/itsrocksome/bolbeats/releases/latest/download/BolBeats-win-x64.zip)**
+**[Download BolBeats for Windows (64-bit)](https://github.com/itsrocksome/bolbeats/releases/latest/download/BolBeats-win-x64.zip)**
 
 BolBeats needs a Mac with Apple Silicon (M1 or later). Not sure? Apple menu > About This Mac: it says "Chip" on Apple
 Silicon Macs.
@@ -119,8 +119,8 @@ on your Mac.
 
 **Is it free?** Yes, free and open source under the GPL-3.0 licence.
 
-**Windows or Linux?** Windows 10 and 11 (64-bit): see Download above. It is newer and less tested than the Mac
-version, so please report anything odd. Linux: build from source.
+**Windows or Linux?** Windows 10 and 11 (64-bit): see Download above. It is tested on Windows and works the same as
+on the Mac. Linux: build from source.
 
 ## Build from source
 
