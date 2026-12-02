@@ -107,3 +107,22 @@ test('suggests the loud repeated section as the hook', () => {
     const inChorus = (t: number) => (t >= 29 && t <= 56) || (t >= 84 && t <= 111);
     assert.ok(inChorus(a + 1) && b - a > 20, `suggested ${a.toFixed(1)}-${b.toFixed(1)}`);
 });
+
+// BolBeats 1.8.0: two songs only play on top of each other when keys, seam notes and register agree.
+test('measures register: high notes sit higher than low notes', () => {
+    const low = analyze([song(120, [36, 40, 43])], SR); // C major, two octaves down
+    const high = analyze([song(120, [84, 88, 91])], SR); // C major, two octaves up
+    assert.ok(low.tail.pitch! + 12 < high.head.pitch!, `${low.tail.pitch} vs ${high.head.pitch}`);
+});
+
+test('never layers clashing keys or far-apart registers; matching songs may blend', () => {
+    const OVERLAP = ['bass', 'blend', 'handoff', 'jump', 'sweep'];
+    const A = analyze([song(120, [60, 64, 67])], SR); // C major
+    const clashKey = analyze([song(120, [66, 70, 73])], SR); // F# major: as far from C as keys get
+    const clashHeight = analyze([song(120, [84, 88, 91])], SR); // C major, two octaves higher
+    const same = analyze([song(120, [60, 64, 67])], SR);
+    assert.ok(!OVERLAP.includes(candidates(fit(A, clashKey))[0].type));
+    assert.ok(!OVERLAP.includes(candidates(fit(A, clashHeight))[0].type));
+    assert.ok(fit(A, same).blendable > fit(A, clashHeight).blendable);
+    assert.ok(OVERLAP.includes(candidates(fit(A, same))[0].type));
+});

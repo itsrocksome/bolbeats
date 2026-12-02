@@ -29,7 +29,6 @@ import { mixCoverKey } from '/@/renderer/features/covers/covers.store';
 import { dayKey, useListeningStore } from '/@/renderer/features/listening/listening.store';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useAuthStore } from '/@/renderer/store/auth.store';
-import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
 import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
@@ -99,22 +98,30 @@ export const PlaylistCard = ({
     const ps = mix.partIds.map((id) => partMap[id]).filter(Boolean);
     return (
         <div className={styles.card2}>
-            <button
-                aria-label={`Play ${mix.name}`}
-                className={styles.card2Art}
-                onClick={onPlay}
-                type="button"
-            >
-                <Poster
-                    badge={badge}
-                    coverKey={mix.id ? mixCoverKey(mix.id) : undefined}
-                    name={mix.name}
-                    parts={ps}
-                />
-                <span aria-hidden className={styles.card2Play}>
+            {/* BolBeats: the cover opens the playlist like its name does; the round button plays it (heuristic review) */}
+            <div className={styles.card2Art}>
+                <button
+                    aria-label={onOpen ? `Open ${mix.name}` : `Play ${mix.name}`}
+                    className={styles.card2Cover}
+                    onClick={onOpen ?? onPlay}
+                    type="button"
+                >
+                    <Poster
+                        badge={badge}
+                        coverKey={mix.id ? mixCoverKey(mix.id) : undefined}
+                        name={mix.name}
+                        parts={ps}
+                    />
+                </button>
+                <button
+                    aria-label={`Play ${mix.name}`}
+                    className={styles.card2Play}
+                    onClick={onPlay}
+                    type="button"
+                >
                     <Icon icon="mediaPlay" size="lg" />
-                </span>
-            </button>
+                </button>
+            </div>
             {onOpen ? (
                 <button className={styles.card2Title} onClick={onOpen} type="button">
                     {mix.name}
@@ -247,15 +254,16 @@ export const PlaylistsToConvert = ({ heading }: { heading?: ReactNode }) => {
                                 {p.songCount} songs
                             </Text>
                         </span>
-                        <ActionIcon
+                        {/* BolBeats: a word next to the wand; testers didn't know what the icon alone did (task T2) */}
+                        <Button
                             aria-label={`Make a best-parts version of ${p.name}`}
-                            icon="autoPick"
-                            iconProps={{ size: 'md' }}
+                            leftSection={<Icon icon="autoPick" />}
                             onClick={() => openPlaylistHooks(p.id, p.name)}
-                            size="input-sm"
-                            tooltip={{ label: 'Make best-parts version' }}
+                            size="compact-md"
                             variant="default"
-                        />
+                        >
+                            Best parts
+                        </Button>
                     </li>
                 ))}
             </ul>

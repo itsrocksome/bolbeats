@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.0
+
+- Smarter DJ joins. BolBeats now measures how high or low the notes sit at the end of each part and the start of the
+  next, and only lets two songs play on top of each other (beat blend, bass swap, filter sweep, sound handoff) when their
+  keys, the notes at the join and their register agree. Otherwise it hands over cleanly with a cut on the beat, a short
+  breath or an echo, so the high notes of one song never sit on clashing low notes of another. On 300 test playlists,
+  joins that layered clashing keys went from 26% to under 1%.
+- Playlist order now weighs key and register as well as tempo, so neighbouring parts sit closer in pitch.
+- Parts saved by earlier versions get the new measurement the first time they play.
+- Home says when your first mixes are being made from the starter songs, instead of asking you to pick a playlist.
+- "Best parts" buttons next to playlists on Home now have a label, not just an icon.
+- The first song you play shows a one-time tip: press B to save the part you love.
+- Each join in a best-parts playlist reads "fit" next to its number, e.g. "82% fit".
+- On the Best parts page, a playlist's cover now opens it, like its name; the round button plays it.
+
 ## 1.7.0
 
 - Ten free starter songs come with the app, so a new library is never empty: on the first launch with an empty music

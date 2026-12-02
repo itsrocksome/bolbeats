@@ -675,9 +675,13 @@
 
 .card2-art {
     position: relative;
-    display: block;
-    padding: 0;
     margin-bottom: 6px;
+}
+
+.card2-cover {
+    display: block;
+    width: 100%;
+    padding: 0;
     cursor: pointer;
     background: none;
     border: 0;
@@ -693,7 +697,9 @@
     width: 44px;
     height: 44px;
     color: rgb(22 10 30);
+    cursor: pointer;
     background: var(--theme-colors-primary);
+    border: 0;
     border-radius: 50%;
     box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
     opacity: 0;
@@ -704,7 +710,7 @@
 }
 
 .card2-art:hover .card2-play,
-.card2-art:focus-visible .card2-play {
+.card2-art:focus-within .card2-play {
     opacity: 1;
     transform: none;
 }

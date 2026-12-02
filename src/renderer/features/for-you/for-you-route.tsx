@@ -29,6 +29,7 @@ import { playParts } from '/@/renderer/features/best-parts/mix-player';
 import { useBestPartsStore } from '/@/renderer/features/best-parts/store/best-parts.store';
 import { formatClock } from '/@/renderer/features/best-parts/utils';
 import { libraryPicks } from '/@/renderer/features/for-you/library-picks';
+import { useStarterBusy } from '/@/renderer/features/library-tools/components/starter-songs';
 import { allLibrarySongs } from '/@/renderer/features/library-tools/library-songs';
 import {
     blockOf,
@@ -78,6 +79,7 @@ const lastWeek = () =>
 
 const ForYouRoute = () => {
     const navigate = useNavigate();
+    const starterBusy = useStarterBusy();
     const { addToQueueByData } = usePlayer();
     const serverId = useAuthStore((s) => s.currentServer?.id);
     const partMap = useBestPartsStore((s) => s.parts);
@@ -243,8 +245,9 @@ const ForYouRoute = () => {
                     <section className={styles.empty}>
                         <h1 className={styles.heroTitle}>{GREETING[block]}</h1>
                         <Text className={styles.by}>
-                            Pick a playlist and BolBeats finds the best part of every song and mixes
-                            them, or right-click any song and choose Mark best parts.
+                            {starterBusy
+                                ? 'Finding the best parts of your starter songs. Your first mixes will be here in about 20 seconds.'
+                                : 'Pick a playlist and BolBeats finds the best part of every song and mixes them, or right-click any song and choose Mark best parts.'}
                         </Text>
                         <PlaylistsToConvert />
                         <Button

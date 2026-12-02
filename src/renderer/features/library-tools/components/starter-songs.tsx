@@ -4,6 +4,7 @@ import type { StarterStatus } from '/@/shared/types/local-library';
 
 import { closeAllModals, openModal } from '@mantine/modals';
 import { useEffect, useState } from 'react';
+import { createWithEqualityFn } from 'zustand/traditional';
 
 import styles from '../library-tools.module.css';
 
@@ -69,11 +70,27 @@ const forgetStarter = async (root: string, folders: string[]) => {
 };
 
 // When a starter folder's playlist is first made, its best-parts version is made too, so the main feature is ready to try.
+// BolBeats: true while the starter playlists' best parts are being made, so Home can say so (task T1).
+export const useStarterBusy = createWithEqualityFn<boolean>(() => false);
+
 export const makeStarterBestParts = async (lists: { id: string; name: string }[]) => {
     const { folders } = await window.api.localLibrary.starter('status');
     const serverId = useAuthStore.getState().currentServer?.id;
-    if (!serverId) return;
-    for (const l of lists.filter((x) => folders.includes(x.name))) {
+    const todo = lists.filter(
+        (x) =>
+            folders.includes(x.name) && !mixForPlaylist(useBestPartsStore.getState().mixes, x.id),
+    );
+    if (!serverId || !todo.length) return;
+    useStarterBusy.setState(true);
+    try {
+        await makeAll(todo, serverId);
+    } finally {
+        useStarterBusy.setState(false);
+    }
+};
+
+const makeAll = async (lists: { id: string; name: string }[], serverId: string) => {
+    for (const l of lists) {
         if (mixForPlaylist(useBestPartsStore.getState().mixes, l.id)) continue;
         const songs =
             (

@@ -644,7 +644,7 @@ const MixRoute = () => {
                                                     type="button"
                                                 >
                                                     <i aria-hidden className={styles.fitDot} />
-                                                    {fit}% · {TRANSITIONS[s.pick.type]}
+                                                    {fit}% fit · {TRANSITIONS[s.pick.type]}
                                                     <Icon
                                                         icon={
                                                             openJoin === i

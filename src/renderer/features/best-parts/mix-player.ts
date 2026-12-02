@@ -347,6 +347,22 @@ export const playParts = async (
         });
         useMixPlayer.setState({ partIds: ok.map((p) => p.id) });
     }
+    // BolBeats: parts saved before 1.8.0 have no register (pitch); measure it from the audio just loaded so their
+    // joins can be checked for high-over-low clashes. shortcut: at most 30 parts per start, rest fill on later plays
+    ok.forEach((p, i) => {
+        if (p.analysis.head.pitch != null || i >= 30) return;
+        const m = analyzeBuffer(buffers[i]);
+        ok[i] = {
+            ...p,
+            analysis: {
+                ...p.analysis,
+                head: { ...p.analysis.head, pitch: m.head.pitch },
+                tail: { ...p.analysis.tail, pitch: m.tail.pitch },
+            },
+        };
+        useBestPartsStore.getState().savePart(ok[i]);
+        forgetPart(p.id);
+    });
     const vols = gains(ok.map((p) => p.analysis.loudness));
     const items: MixItem[] = ok.map((p, i) => ({
         a: p.analysis,

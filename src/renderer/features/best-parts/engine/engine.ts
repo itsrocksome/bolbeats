@@ -17,7 +17,8 @@ export type Analysis = {
     loudness: number;
     tail: Edge;
 };
-export type Edge = { chroma: number[]; mfcc: number[][]; rms: number };
+// pitch: how high the notes sit (energy-weighted MIDI note of the spectral peaks); missing in parts saved before 1.8.0
+export type Edge = { chroma: number[]; mfcc: number[][]; pitch?: number; rms: number };
 export type Key = { minor: boolean; tonic: number };
 
 const mean = (a: ArrayLike<number>) => {
@@ -149,6 +150,7 @@ export function frames(x: Float32Array, sr: number) {
         flux: [] as number[],
         mfcc: [] as number[][],
         mid: [] as number[], // BolBeats: power in the voice range, 300-3400 Hz (where a line of lyrics lives)
+        pitch: [] as number[], // BolBeats: register, the magnitude-weighted MIDI note of the peaks (0 = silence)
         rms: [] as number[],
     };
     const [v0, v1] = [Math.ceil((300 * N) / sr), Math.floor((3400 * N) / sr)];
@@ -176,13 +178,20 @@ export function frames(x: Float32Array, sr: number) {
             flux += Math.max(0, mag[k] - prev[k]);
         }
         // Chroma from spectral peaks at their interpolated frequency; low notes would otherwise smear.
+        let pw = 0;
+        let ps = 0;
         for (let k = 1; k < nb - 1; k++) {
             if (mag[k] <= mag[k - 1] || mag[k] < mag[k + 1]) continue;
             const d = mag[k - 1] - 2 * mag[k] + mag[k + 1];
             const f = bin(k + (d ? (0.5 * (mag[k - 1] - mag[k + 1])) / d : 0));
-            if (f >= 60 && f <= 5000)
-                chroma[(Math.round(12 * Math.log2(f / 440)) + 9 + 1200) % 12] += lin[k] * lin[k];
+            if (f >= 60 && f <= 5000) {
+                const note = 69 + 12 * Math.log2(f / 440);
+                chroma[(Math.round(note) + 1200) % 12] += lin[k] * lin[k];
+                pw += lin[k];
+                ps += lin[k] * note;
+            }
         }
+        out.pitch.push(pw ? ps / pw : 0);
         for (let m = 0; m < MELS; m++) {
             const { ks, ws } = melBins[m];
             let v = 0;
@@ -252,11 +261,16 @@ export function analyze(channels: Float32Array[], sampleRate: number): Analysis 
     const n = f.rms.length;
     const w = Math.max(1, Math.min(n >> 1, Math.round(3 * fps)));
     const s = Math.max(1, Math.min(n >> 1, Math.round(1.5 * fps)));
+    const register = (p: number[]) => {
+        const v = p.filter(Boolean).sort((a, b) => a - b);
+        return v.length ? v[v.length >> 1] : undefined;
+    };
     return {
         ...tempo(f.flux, fps),
         head: {
             chroma: meanVec(f.chroma.slice(0, w), 12),
             mfcc: f.mfcc.slice(0, s),
+            pitch: register(f.pitch.slice(0, w)),
             rms: mean(f.rms.slice(0, w)),
         },
         key: detectKey(meanVec(f.chroma, 12)),
@@ -264,6 +278,7 @@ export function analyze(channels: Float32Array[], sampleRate: number): Analysis 
         tail: {
             chroma: meanVec(f.chroma.slice(n - w), 12),
             mfcc: f.mfcc.slice(n - s),
+            pitch: register(f.pitch.slice(n - w)),
             rms: mean(f.rms.slice(n - w)),
         },
     };
@@ -761,9 +776,12 @@ export const TRANSITIONS = {
     sweep: 'Filter sweep',
 } as const;
 export type Fit = {
+    blendable: number; // 0-1: may these two play on top of each other? harmony x register
     energy: number;
+    harmony: number; // 0-1: keys and the notes at the seam agree
     key: number;
     pct: number;
+    register: number; // 0-1: the notes sit at a similar height (0.5 when a part saved before 1.8.0 has no pitch)
     sameSong: boolean;
     sound: number;
     tempo: number;
@@ -875,46 +893,63 @@ export function bestPath(n: number, w: (i: number, j: number) => number): number
 }
 
 // Transition options for one seam, best first. beats/sec = how long the overlap lasts.
+// BolBeats 1.8.0: two songs only play on top of each other (blend, bass swap, handoff, sweep) when their keys, the
+// notes at the seam and their register agree (f.blendable). Otherwise they hand over cleanly: a cut on the beat, a
+// short breath, or an echo, so high notes of one song never sit on clashing low notes of another.
 export function candidates(f: Fit): Transition[] {
     const keys = f.key >= 0.7 ? 'keys match' : f.key >= 0.3 ? 'keys are close' : 'keys differ';
+    const ok = f.blendable;
+    const clash = ok < 0.4 ? 0.6 : 0; // keeps a layered join from winning on tempo alone
+    const apart = f.harmony < 0.4 ? 'keys clash' : 'the notes sit far apart';
     const list: Transition[] = [
         {
             beats: 8,
-            score: 0.6 * f.tempo + 0.2 * f.tune + 0.2 * f.key,
+            score: 0.5 * f.tempo + 0.5 * ok - clash,
             type: 'blend',
             why: `Tempos ${Math.round(f.pct)}% apart, ${keys}`,
         },
         {
             beats: 8,
-            score: 0.5 * f.tempo + 0.3 * f.key + 0.2 * f.energy - 0.05,
+            score: 0.45 * f.tempo + 0.35 * ok + 0.2 * f.energy - 0.05 - clash,
             type: 'bass',
             why: 'Swaps the bass lines halfway so they never clash',
         },
         {
-            score: 0.9 * f.sound ** 2,
+            score: 0.9 * f.sound ** 2 * (0.5 + 0.5 * ok) - (ok < 0.25 ? 0.6 : 0),
             sec: 1.2,
             type: 'handoff',
             why: `The seam sounds alike (${Math.round(f.sound * 100)}% match)`,
         },
         {
             beats: 4,
-            score: 0.45 + 0.2 * f.energy,
+            score: 0.25 + 0.35 * ok + 0.1 * f.energy - clash,
             type: 'sweep',
             why: 'Muffles the first part out while the next one opens up',
         },
         {
             beats: 2,
-            score: 0.4 + 0.2 * (1 - f.tempo),
+            score: 0.38 + 0.2 * (1 - f.tempo) - (f.harmony < 0.3 ? 0.3 : 0), // its tail rings into the next part
             type: 'echo',
             why: 'Echoes the last beat into the next part',
         },
         {
             beats: 0,
-            score: 0.8 * f.tempo * f.energy,
+            score: 0.3 + 0.4 * f.tempo * f.energy,
             type: 'cut',
-            why: 'A clean cut; tempo and energy already line up',
+            why:
+                ok < 0.4
+                    ? `A clean cut on the beat: ${apart}, so they never play together`
+                    : 'A clean cut; tempo and energy already line up',
         },
-        { score: 0.3, sec: 0.4, type: 'breath', why: 'A short pause, then the next part' },
+        {
+            score: 0.32,
+            sec: 0.4,
+            type: 'breath',
+            why:
+                ok < 0.4
+                    ? `A short pause: ${apart}, so the ear resets`
+                    : 'A short pause, then the next part',
+        },
     ];
     // Two parts of the same song share tempo and key: a tiny crossfade sounds like a radio edit.
     if (f.sameSong)
@@ -931,19 +966,32 @@ export function fit(a: Analysis, b: Analysis, sameSong = false): Fit {
     const r = Math.log2(b.bpm / a.bpm);
     const d = Math.min(Math.abs(r), Math.abs(r - 1), Math.abs(r + 1)); // half/double time counts
     const pct = (2 ** d - 1) * 100;
+    const [hi, lo] = [a.tail.pitch, b.head.pitch];
     const f = {
+        blendable: 0,
         energy: 1 - Math.abs(a.tail.rms - b.head.rms) / (Math.max(a.tail.rms, b.head.rms) || 1),
+        harmony: 0,
         key: keyFit(a.key, b.key),
         pct,
+        // 5 semitones apart = 0.37, an octave = 0.003 (measured on 92 real songs: median seam gap 5 semitones)
+        register: hi && lo ? Math.exp(-(((hi - lo) / 5) ** 2)) : 0.5,
         sameSong,
         sound: clamp(1 - dtw(a.tail.mfcc, b.head.mfcc) / 0.5), // shortcut: 0.5 is a guessed scale; tune on real songs
         tempo: Math.exp(-((pct / 4) ** 2)),
         total: 0,
         tune: clamp(cosine(a.tail.chroma, b.head.chroma)),
     };
+    // seam chroma cosine runs 0.26-0.79 on real songs (10th-90th percentile): 0.3 = unrelated, 0.8 = same chords
+    f.harmony = 0.55 * f.key + 0.45 * clamp((f.tune - 0.3) / 0.5);
+    f.blendable = sameSong ? 1 : f.harmony * (hi && lo ? f.register : 0.7);
     f.total = sameSong
         ? 1
-        : 0.3 * f.tempo + 0.25 * f.tune + 0.2 * f.key + 0.15 * f.energy + 0.1 * f.sound;
+        : 0.25 * f.tempo +
+          0.25 * f.key +
+          0.2 * f.tune +
+          0.15 * f.register +
+          0.1 * f.energy +
+          0.05 * f.sound;
     return f;
 }
 // Evens out loudness: each part is scaled toward the median loudness, within ×0.5–×2.
